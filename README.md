@@ -9,7 +9,9 @@ exactly what Chutes' gateway needs from the VM, on port 8080:
 - every declared route: E2E v2. It opens the gateway's encrypted request, checks its bindings
   (endpoint, instance, path, streaming flag, a fresh timestamp, a single-use nonce) before your
   service sees anything, forwards the plaintext JSON body to your service on `127.0.0.1`, and seals
-  the answer (or each chunk of a stream) to a key only the gateway holds;
+  the answer (or each chunk of a stream) to the response key the request names (`e2e_response_pk`).
+  The gate does not authenticate the sender: which hosts reach port 8080 is set by the network
+  outside the VM. On Chutes, the firewall admits only Chutes' validator;
 - your health path: passed through to your service's health URL (200 once it answers 2xx within
   4 s, else 503);
 - `/lease`, optional: your lease tickets, delivered by Chutes' validator and handed to your

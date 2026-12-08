@@ -81,7 +81,9 @@ refused queries and answers), `quote.json` (the TD body offsets).
      `"gce-endorsed"`, `rtmr0_template` exactly `{"before_cfv": HEX96, "after_cfv": [1..32 × HEX96]}`, `rtmr1`/`rtmr2`
      `HEX96`, `rtmr3` `HEX96` or `null`;
 
-   `machine_type` `MACHINE_TYPE`. Else `document_invalid`. (`rtmr3` is always present: `null` means "not checked".)
+   `machine_type` `MACHINE_TYPE`; in either form `rtmr2` is not all zero (96 `0`s): systemd-stub 255 measures into the
+   vTPM only and leaves RTMR2 all zero, and a command line it then takes from a boot entry is covered by no TDX register.
+   Else `document_invalid`. (`rtmr3` is always present: `null` means "not checked".)
 5. **The image:** `image_sha256` equals the image's `archive_sha256` (validator) or the trust file's `vm.image_sha256`
    (client). Else `document_image_mismatch`.
 
@@ -120,7 +122,7 @@ derived by `derive_cfv_sha384`), and B clears the floor: `cl_spec` ≥ max(91930
 
 Results: `(document, entry)`, or `measurements_unsigned`, `firmware_refused`, `measurements_unmatched`. The validator
 reports any of them as `attest_refused:measurements`; the client as `endpoint_vm_measurements_unsigned`,
-`endpoint_vm_firmware_refused`, `endpoint_vm_measurements_unmatched`. Vectors: `measurements.json` (16 document cases,
+`endpoint_vm_firmware_refused`, `endpoint_vm_measurements_unmatched`. Vectors: `measurements.json` (17 document cases,
 17 match cases, 4 key proofs), `rtmr0_template.json`.
 
 **What the registers cover on GCP:** MRTD is Google's TDVF; RTMR0 the shape's VMM data, the CFV and UEFI variables an
@@ -181,6 +183,9 @@ Content-Length: <n>
 ```
 
 No key, no caller identity, no `X-E2E-Encrypted`. The body is the client's v2 blob as received.
+
+The gate does not authenticate the sender; the answer is sealed to the request's `e2e_response_pk`. Which hosts reach
+port 8080 is set by the network outside the VM (on Chutes, the firewall admits only the validator).
 
 **VM → relay answer**, exactly one of three forms:
 1. **Sealed (non-stream, or any non-2xx):** HTTP status = the sealed status (200..599), `Content-Type:
